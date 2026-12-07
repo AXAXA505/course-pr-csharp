@@ -60,7 +60,6 @@ namespace Vending
                     return true;
                 }
             }
-
             _requirements.Add(new Requirement { Ingredient = ingredient, Amount = amount });
             return true;
         }
