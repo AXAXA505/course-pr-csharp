@@ -7,94 +7,119 @@ namespace Vending
 
     class Program
     {
+        private static void AddSyrup(ISweetenable drink, string name, int amount)
+        {
+            drink.AddSyrup(name, amount);
+            WriteLine($"Сироп найден через интерфейс: {drink.HasSyrup(name)}");
+        }
+
         static void Main()
         {
             OutputEncoding = System.Text.Encoding.UTF8;
 
-            var coffee  = new Ingredient("Кофе",     Ingredient.IngredientType.Base);
-            var milk    = new Ingredient("Молоко",   Ingredient.IngredientType.Base);
-            var caramel = new Ingredient("Карамель", Ingredient.IngredientType.Topping);
+            var coffee = new Coffee("Латте", "Рецепт Латте");
+            var tea = new Tea("Зелёный чай", "Рецепт зелёного чая");
+            var soda = new Soda("Кола", "Рецепт Колы");
+            BaseDrink baseReference = coffee;
 
-            // === Конструкторы ===
-            WriteLine("=== Конструкторы и порядок вызова ===");
+            // === Раннее и позднее связывание ===
+            WriteLine("\n=== Раннее и позднее связывание ===");
+            WriteLine($"BaseDrink.GetKind(): {baseReference.GetKind()}");
+            WriteLine($"Coffee.GetKind(): {coffee.GetKind()}");
+            WriteLine($"Виртуальный GetCategory(): {baseReference.GetCategory()}");
+
+            // === Интерфейс ISweetenable и проверка типа ===
+            WriteLine("\n=== Интерфейс ISweetenable и проверка типа ===");
+            DrinkCatalog drinks = [coffee, tea, soda];
+            foreach (var drink in drinks)
             {
-                var latte      = new Coffee("Латте", "Рецепт Латте");   // с параметрами
-                var defaultCup = new Coffee();                          // по умолчанию
-                var latteCopy  = new Coffee(latte);                     // копирования (глубоко)
-                WriteLine();
-            }
-
-            // === Поверхностная копия ===
-            WriteLine("=== Поверхностная копия (MemberwiseClone) ===");
-            {
-                var a = new Coffee("Кофе A", "Общий рецепт");
-                a.AddIngredient(coffee, 10);
-                WriteLine($"Ингредиентов у A: {a.Recipe.Count}");
-
-                var b = (Coffee)a.ShallowCopy();     // делит _recipe с a
-                b.AddIngredient(milk, 20);
-                WriteLine($"После B.AddIngredient — ингредиентов у A: {a.Recipe.Count}");
-                WriteLine($"Ингредиентов у B: {b.Recipe.Count}");
-                WriteLine();
-            }
-
-            // === Глубокая копия ===
-            WriteLine("=== Глубокая копия (copy ctor / Clone) ===");
-            {
-                var original = new Coffee("Американо", "Рецепт Американо");
-                original.AddIngredient(coffee, 15);
-
-                var deepCopy = new Coffee(original);
-                deepCopy.AddIngredient(milk, 50);
-
-                BaseDrink asBase = original;
-                var clone = asBase.Clone();
-                clone.AddIngredient(milk, 50);
-                clone.AddIngredient(caramel, 5);
-
-                WriteLine($"Оригинал: {original.Recipe.Count}, копия: {deepCopy.Recipe.Count}, клон: {clone.Recipe.Count}");
-                WriteLine();
-            }
-
-            // === this / Equals / GetHashCode ===
-            WriteLine("=== Equals/GetHashCode и this ===");
-            {
-                var x = new Coffee("X", "Рецепт X");
-                var y = new Coffee("X", "Рецепт X");
-                var z = x;
-
-                WriteLine($"x.Equals(y) = {x.Equals(y)}  (равны по содержимому)");
-                WriteLine($"ReferenceEquals(x, y) = {ReferenceEquals(x, y)}");
-                WriteLine($"ReferenceEquals(x, z) = {ReferenceEquals(x, z)}  (z = x)");
-                WriteLine($"x.GetHashCode() == y.GetHashCode() = {x.GetHashCode() == y.GetHashCode()}");
-                WriteLine();
-            }
-
-            // === Статическое поле ===
-            WriteLine($"Создано напитков (статический счётчик): {BaseDrink.CreatedCount}\n");
-
-            // === Массив BaseDrink и override describe ===
-            WriteLine("=== Массив BaseDrink ===");
-            {
-                DrinkCatalog drinks =
-                [
-                    new Coffee("Американо",   "Р A"),
-                    new Tea   ("Зелёный чай", "Р Ч"),
-                    new Coffee("Латте",       "Р Л"),
-                    new Tea   ("Чёрный чай",  "Р ЧЧ")
-                ];
-
-                foreach (var d in drinks)
+                if (drink is ISweetenable sweetenable)
                 {
-                    WriteLine($"--- id = {d.Id}, категория = {d.GetCategory()} ---");
-                    WriteLine(d.Describe());
-                    WriteLine();
+                    AddSyrup(sweetenable, "Ванильный", 15);
                 }
-                WriteLine($"Всего напитков в массиве: {drinks.Count}");
+                else
+                {
+                    WriteLine($"{drink.Name}: сиропы не поддерживаются.");
+                }
+
+                var maybeSweetenable = drink as ISweetenable;
+                WriteLine($"Приведение as ISweetenable: {(maybeSweetenable is null ? "нет" : "да")}");
             }
 
-            WriteLine($"Итого создано напитков: {BaseDrink.CreatedCount}");
-            
+            // === IComparable<Coffee>: сортировка по названию ===
+            WriteLine("\n=== IComparable<Coffee>: сортировка по названию ===");
+            Coffee[] coffees =
+            [
+                new Coffee("Раф", "Рецепт рафа"),
+                new Coffee("Американо", "Рецепт американо"),
+                new Coffee("Латте", "Рецепт латте")
+            ];
+            Array.Sort(coffees);
+            foreach (var sortedCoffee in coffees)
+            {
+                WriteLine(sortedCoffee.Name);
+            }
+
+            // === Исключение предметной области и finally ===
+            WriteLine("\n=== Исключение предметной области и finally ===");
+            try
+            {
+                AddSyrup(coffee, "Сироп с неверным количеством", 0);
+            }
+            catch (InvalidRecipeOperationException error)
+            {
+                WriteLine($"Добавление отклонено: {error.Message}");
+            }
+            finally
+            {
+                WriteLine("Попытка добавления сиропа завершена.");
+            }
+
+            // === Проверка рецепта с разными политиками ===
+            WriteLine("\n=== Проверка рецепта с разными политиками ===");
+            var baseIngredient = new Ingredient("Кофе", Ingredient.IngredientType.Base);
+            var recipe = new Recipe("Латте");
+            recipe.AddIngredient(baseIngredient, 20);
+            WriteLine("В рецепте есть основа, но не добавлен топпинг.");
+
+            var order = new DrinkOrder(new StrictCheckPolicy());
+            try
+            {
+                order.ValidateRecipe(recipe);
+                WriteLine("Строгая политика: рецепт прошёл проверку.");
+            }
+            catch (NoIngredientsAvailableException error)
+            {
+                WriteLine($"Строгая политика отклонила рецепт: {error.Message}");
+            }
+
+            order.SetIngredientCheckPolicy(new AllowMissingToppingPolicy());
+            try
+            {
+                order.ValidateRecipe(recipe);
+                WriteLine("Мягкая политика: рецепт прошёл проверку, можно готовить.");
+            }
+            catch (NoIngredientsAvailableException error)
+            {
+                WriteLine($"Мягкая политика отклонила рецепт: {error.Message}");
+            }
+
+            // === Проверка обязательной основы ===
+            WriteLine("\n=== Проверка обязательной основы ===");
+            var topping = new Ingredient("Карамель", Ingredient.IngredientType.Topping);
+            var recipeWithoutBase = new Recipe("Кофе без основы");
+            recipeWithoutBase.AddIngredient(topping, 5);
+            try
+            {
+                order.ValidateRecipe(recipeWithoutBase);
+                WriteLine("Рецепт прошёл проверку.");
+            }
+            catch (NoIngredientsAvailableException error)
+            {
+                WriteLine($"Приготовление запрещено: {error.Message}");
+            }
+
+            // === Конец программы ===
             WriteLine("\n=== Конец программы ===");
         }
     }

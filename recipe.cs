@@ -30,22 +30,35 @@ namespace Vending
             Console.WriteLine($"[Recipe] copy ctor: \"{Name}\"");
         }
 
+        public IReadOnlyList<Requirement> Requirements => _requirements;
+
         public bool AddIngredient(Ingredient? ingredient, int amount)
         {
             if (ingredient == null)
             {
-                Console.WriteLine("[Recipe] Отказ: ингредиент не задан (null).");
-                return false;
+                throw new InvalidRecipeOperationException("Нельзя добавить пустой ингредиент.");
             }
             if (amount <= 0)
             {
-                Console.WriteLine($"[Recipe] Отказ: количество ингредиента \"{ingredient.Name}\" должно быть больше нуля (получено {amount}).");
-                return false;
+                throw new InvalidRecipeOperationException(
+                    "Количество ингредиента должно быть больше нуля.");
             }
-            if (HasIngredient(ingredient))
+
+            for (var index = 0; index < _requirements.Count; index++)
             {
-                Console.WriteLine($"[Recipe] Отказ: ингредиент \"{ingredient.Name}\" уже присутствует в рецепте.");
-                return false;
+                var requirement = _requirements[index];
+                if (ReferenceEquals(requirement.Ingredient, ingredient))
+                {
+                    if (amount > int.MaxValue - requirement.Amount)
+                    {
+                        throw new InvalidRecipeOperationException(
+                            "Суммарное количество ингредиента слишком велико.");
+                    }
+
+                    requirement.Amount += amount;
+                    _requirements[index] = requirement;
+                    return true;
+                }
             }
             _requirements.Add(new Requirement { Ingredient = ingredient, Amount = amount });
             return true;
