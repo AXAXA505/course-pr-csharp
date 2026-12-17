@@ -34,14 +34,32 @@ namespace Vending
 
         public bool AddIngredient(Ingredient? ingredient, int amount)
         {
-            if (ingredient == null)
-            {
-                throw new InvalidRecipeOperationException("Нельзя добавить пустой ингредиент.");
-            }
             if (amount <= 0)
             {
                 throw new InvalidRecipeOperationException(
                     "Количество ингредиента должно быть больше нуля.");
+            }
+
+            return AddIngredientCore(ingredient, amount);
+        }
+
+        public bool AddIngredient(Ingredient? ingredient, IngredientAmount amount)
+        {
+            if (amount.Value <= 0 || amount.Value > int.MaxValue
+                || decimal.Truncate(amount.Value) != amount.Value)
+            {
+                throw new InvalidRecipeOperationException(
+                    "Количество ингредиента для рецепта должно быть положительным целым числом.");
+            }
+
+            return AddIngredientCore(ingredient, decimal.ToInt32(amount.Value));
+        }
+
+        private bool AddIngredientCore(Ingredient? ingredient, int amount)
+        {
+            if (ingredient == null)
+            {
+                throw new InvalidRecipeOperationException("Нельзя добавить пустой ингредиент.");
             }
 
             for (var index = 0; index < _requirements.Count; index++)
@@ -60,6 +78,7 @@ namespace Vending
                     return true;
                 }
             }
+
             _requirements.Add(new Requirement { Ingredient = ingredient, Amount = amount });
             return true;
         }

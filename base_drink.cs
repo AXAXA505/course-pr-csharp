@@ -45,9 +45,6 @@ namespace Vending
         public abstract string GetCategory();
         public abstract BaseDrink Clone();
 
-        // === раннее связывание ===
-        public string GetKind() => "Напиток из автомата";
-
         // === виртуальные методы ===
         public virtual string Describe()
         {
