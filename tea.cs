@@ -32,8 +32,6 @@ namespace Vending
 
         public override BaseDrink Clone() => new Tea(this);
 
-        public new string GetKind() => "Чай";
-
         public void AddSyrup(string syrupName, int amount)
         {
             if (string.IsNullOrWhiteSpace(syrupName) || amount <= 0)
