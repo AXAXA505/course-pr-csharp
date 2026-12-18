@@ -45,7 +45,7 @@ namespace Vending
         }
 
         public bool HasSyrup(string syrupName) =>
-            _syrups.Exists(syrup => syrup.Name == syrupName);
+            _syrups.FindIndex(syrup => syrup.Name == syrupName) >= 0;
 
         public override string Describe()
         {

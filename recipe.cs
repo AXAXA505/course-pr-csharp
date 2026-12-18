@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace Vending
 {
@@ -8,6 +10,9 @@ namespace Vending
         private readonly List<Requirement> _requirements = [];
         public string Name { get; }
         public int Count => _requirements.Count;
+        public IReadOnlyList<Requirement> Requirements => _requirements;
+        public ReadOnlySpan<Requirement> RequirementsSpan =>
+            CollectionsMarshal.AsSpan(_requirements);
 
         public Recipe() : this("unknown") { }
 
@@ -29,8 +34,6 @@ namespace Vending
             _requirements = new List<Requirement>(other._requirements);
             Console.WriteLine($"[Recipe] copy ctor: \"{Name}\"");
         }
-
-        public IReadOnlyList<Requirement> Requirements => _requirements;
 
         public bool AddIngredient(Ingredient? ingredient, int amount)
         {
@@ -62,47 +65,54 @@ namespace Vending
                 throw new InvalidRecipeOperationException("Нельзя добавить пустой ингредиент.");
             }
 
-            for (var index = 0; index < _requirements.Count; index++)
+            var index = _requirements.FindIndex(
+                requirement => ReferenceEquals(requirement.Ingredient, ingredient));
+            if (index >= 0)
             {
                 var requirement = _requirements[index];
-                if (ReferenceEquals(requirement.Ingredient, ingredient))
+                if (amount > int.MaxValue - requirement.Amount)
                 {
-                    if (amount > int.MaxValue - requirement.Amount)
-                    {
-                        throw new InvalidRecipeOperationException(
-                            "Суммарное количество ингредиента слишком велико.");
-                    }
-
-                    requirement.Amount += amount;
-                    _requirements[index] = requirement;
-                    return true;
+                    throw new InvalidRecipeOperationException(
+                        "Суммарное количество ингредиента слишком велико.");
                 }
+
+                requirement.Amount += amount;
+                _requirements[index] = requirement;
+                SortRequirements();
+                return true;
             }
 
             _requirements.Add(new Requirement { Ingredient = ingredient, Amount = amount });
+            SortRequirements();
             return true;
         }
 
-        public bool HasIngredient(Ingredient ingredient)
+        public void SortRequirements()
         {
-            foreach (var req in _requirements)
-            {
-                if (ReferenceEquals(req.Ingredient, ingredient))
-                {
-                    return true;
-                }
-            }
-            return false;
+            _requirements.Sort((left, right) => left.Ingredient.Type.CompareTo(right.Ingredient.Type));
         }
+
+        public int RemoveEmptyRequirements() =>
+            _requirements.RemoveAll(requirement => requirement.Amount <= 0);
+
+        public int RemoveIngredient(Ingredient ingredient) =>
+            _requirements.RemoveAll(requirement =>
+                ReferenceEquals(requirement.Ingredient, ingredient));
+
+        public bool HasIngredient(Ingredient ingredient) =>
+            _requirements.FindIndex(requirement =>
+                ReferenceEquals(requirement.Ingredient, ingredient)) >= 0;
+
+        public int CountBaseIngredients() =>
+            _requirements.Count(requirement =>
+                requirement.Ingredient.Type == Ingredient.IngredientType.Base);
 
         public override string ToString()
         {
-            string result = $"Рецепт \"{Name}\": {_requirements.Count} ингредиент(ов)\n";
-            foreach (var req in _requirements)
-            {
-                result += $"  - {req.Ingredient.Name} x {req.Amount}\n";
-            }
-            return result.TrimEnd();
+            var entries = _requirements.Select(requirement =>
+                $"  - {requirement.Ingredient.Name} x {requirement.Amount}");
+            return $"Рецепт \"{Name}\": {_requirements.Count} ингредиент(ов)\n" +
+                string.Join("\n", entries);
         }
     }
 }

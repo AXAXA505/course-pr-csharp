@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Vending
 {
     public interface IIngredientCheckPolicy
@@ -10,25 +12,11 @@ namespace Vending
     {
         public bool Check(Recipe recipe)
         {
-            if (recipe.Count == 0)
-            {
-                return false;
-            }
-
-            var hasBase = false;
-            var hasTopping = false;
-            foreach (var requirement in recipe.Requirements)
-            {
-                if (requirement.Amount <= 0)
-                {
-                    return false;
-                }
-
-                hasBase |= requirement.Ingredient.Type == Ingredient.IngredientType.Base;
-                hasTopping |= requirement.Ingredient.IsTopping;
-            }
-
-            return hasBase && hasTopping;
+            return recipe.Requirements.Count > 0 &&
+                recipe.Requirements.All(requirement => requirement.Amount > 0) &&
+                recipe.Requirements.Any(requirement =>
+                    requirement.Ingredient.Type == Ingredient.IngredientType.Base) &&
+                recipe.Requirements.Any(requirement => requirement.Ingredient.IsTopping);
         }
 
         public string ErrorMessage => "Для полного рецепта нужны основа и топпинг.";
@@ -38,21 +26,8 @@ namespace Vending
     {
         public bool Check(Recipe recipe)
         {
-            if (recipe.Count == 0)
-            {
-                return false;
-            }
-
-            var hasBase = false;
-            foreach (var requirement in recipe.Requirements)
-            {
-                if (requirement.Ingredient.Type == Ingredient.IngredientType.Base)
-                {
-                    hasBase = true;
-                }
-            }
-
-            return hasBase;
+            return recipe.Requirements.Any(requirement =>
+                requirement.Ingredient.Type == Ingredient.IngredientType.Base);
         }
 
         public string ErrorMessage => "Отсутствует обязательная основа.";

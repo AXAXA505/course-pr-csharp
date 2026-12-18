@@ -4,14 +4,14 @@ namespace Vending
 {
     public sealed class IngredientContainer
     {
+        private const decimal PercentScale = 100m;
+
         public static IngredientAmount MaximumCapacity { get; } = new(250);
 
         public Ingredient Ingredient { get; }
         public IngredientAmount CurrentAmount { get; private set; }
         public IngredientAmount Capacity => MaximumCapacity;
-        public decimal FillPercentage => CurrentAmount.Value / Capacity.Value * 100m;
-
-        internal IngredientAmount CurrentAmountForAssembly => CurrentAmount;
+        public decimal FillPercentage => CurrentAmount.Value / Capacity.Value * PercentScale;
 
         public IngredientContainer(Ingredient ingredient)
             : this(ingredient, new IngredientAmount(0))
@@ -50,6 +50,23 @@ namespace Vending
             }
 
             CurrentAmount -= amount;
+        }
+
+        public RefillResult Refill(IngredientAmount amount)
+        {
+            if (amount.Value <= 0)
+            {
+                return new InvalidAmount(amount);
+            }
+
+            var available = MaximumCapacity - CurrentAmount;
+            if (amount > available)
+            {
+                return new OverflowWarning(amount, available);
+            }
+
+            CurrentAmount += amount;
+            return new RefillOk(amount);
         }
 
         public override string ToString() =>
